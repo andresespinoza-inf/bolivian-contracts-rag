@@ -8,8 +8,7 @@ that entirely.
 
     RRF_score(d) = sum over lists containing d of 1 / (k + rank_i(d))
 
-Pure function, no model dependency — this is the one piece of the hybrid
-retrieval design that needed zero sandbox workarounds.
+Pure function with no external model dependency.
 """
 
 from __future__ import annotations
