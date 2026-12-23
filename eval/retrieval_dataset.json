@@ -1,0 +1,212 @@
+[
+  {
+    "id": "exact_01",
+    "category": "exact_reference",
+    "query": "Artículo 1538 publicidad de los derechos reales contra terceros",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 1538"]
+  },
+  {
+    "id": "exact_02",
+    "category": "exact_reference",
+    "query": "articulo 452 requisitos para la formacion del contrato",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 452"]
+  },
+  {
+    "id": "exact_03",
+    "category": "exact_reference",
+    "query": "clausula quinta precio y forma de pago del lote boliviano",
+    "jurisdiction": "BO",
+    "expected_labels": ["QUINTA (PRECIO Y FORMA DE PAGO)"]
+  },
+  {
+    "id": "exact_04",
+    "category": "exact_reference",
+    "query": "articulo 491 contratos que deben hacerse por documento publico",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 491"]
+  },
+  {
+    "id": "exact_05",
+    "category": "exact_reference",
+    "query": "Artículo 549 casos de nulidad del contrato",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 549"]
+  },
+  {
+    "id": "exact_06",
+    "category": "exact_reference",
+    "query": "cláusula décimo primera prevención del blanqueo de capitales",
+    "jurisdiction": "ES",
+    "expected_labels": ["DÉCIMO PRIMERA"]
+  },
+  {
+    "id": "bo_sem_01",
+    "category": "semantic_bo",
+    "query": "¿Cuánto cuesta el terreno y en cuántas cuotas se paga?",
+    "jurisdiction": "BO",
+    "expected_labels": ["QUINTA (PRECIO Y FORMA DE PAGO)"]
+  },
+  {
+    "id": "bo_sem_02",
+    "category": "semantic_bo",
+    "query": "¿Qué superficie exacta en metros cuadrados se transfiere en la venta?",
+    "jurisdiction": "BO",
+    "expected_labels": ["TERCERA (INDIVIDUALIZACIÓN)"]
+  },
+  {
+    "id": "bo_sem_03",
+    "category": "semantic_bo",
+    "query": "¿Quién paga los impuestos de transferencia y los gastos de escritura pública?",
+    "jurisdiction": "BO",
+    "expected_labels": ["SEXTA (OBLIGACIONES DE LAS PARTES)"]
+  },
+  {
+    "id": "bo_sem_04",
+    "category": "semantic_bo",
+    "query": "¿Cuándo puede entrar la compradora a ocupar el lote?",
+    "jurisdiction": "BO",
+    "expected_labels": ["SÉPTIMA (DE LA POSESIÓN DEL INMUEBLE)"]
+  },
+  {
+    "id": "bo_sem_05",
+    "category": "semantic_bo",
+    "query": "¿El terreno tiene cargas o gravámenes pendientes de sanear?",
+    "jurisdiction": "BO",
+    "expected_labels": ["OCTAVA (SANEAMIENTO Y EVICCIÓN)", "SEGUNDA (DE LA PROPIEDAD)"]
+  },
+  {
+    "id": "bo_sem_06",
+    "category": "semantic_bo",
+    "query": "¿Quiénes figuran como vendedor y compradora al inicio del contrato boliviano?",
+    "jurisdiction": "BO",
+    "expected_labels": ["PRIMERA (PARTES)"]
+  },
+  {
+    "id": "bo_sem_07",
+    "category": "semantic_bo",
+    "query": "¿Quiénes suscriben y manifiestan su conformidad al final del contrato?",
+    "jurisdiction": "BO",
+    "expected_labels": ["DÉCIMA (CONFORMIDAD)"]
+  },
+  {
+    "id": "bo_sem_08",
+    "category": "semantic_bo",
+    "query": "¿El contrato boliviano se firmó ante notario o es un documento privado?",
+    "jurisdiction": "BO",
+    "expected_labels": ["CONTRATO DE COMPRAVENTA DE INMUEBLE"]
+  },
+  {
+    "id": "bo_sem_09",
+    "category": "semantic_bo",
+    "query": "¿Qué puede hacer la compradora si el vendedor incumple sus obligaciones?",
+    "jurisdiction": "BO",
+    "expected_labels": ["NOVENA (INCUMPLIMIENTO DEL CONTRATO)"]
+  },
+  {
+    "id": "es_sem_01",
+    "category": "semantic_es",
+    "query": "¿Cuál es el precio total de la vivienda en Madrid y cuánto se entrega como entrada?",
+    "jurisdiction": "ES",
+    "expected_labels": ["SEGUNDA. - PRECIO Y FORMA DE PAGO"]
+  },
+  {
+    "id": "es_sem_02",
+    "category": "semantic_es",
+    "query": "¿Cómo se garantizan las cantidades entregadas a cuenta durante la construcción?",
+    "jurisdiction": "ES",
+    "expected_labels": ["SEGUNDA. - PRECIO Y FORMA DE PAGO"]
+  },
+  {
+    "id": "es_sem_03",
+    "category": "semantic_es",
+    "query": "¿Qué interés se aplica si la compradora se retrasa en pagar una cuota?",
+    "jurisdiction": "ES",
+    "expected_labels": ["SEGUNDA. - PRECIO Y FORMA DE PAGO"]
+  },
+  {
+    "id": "es_sem_04",
+    "category": "semantic_es",
+    "query": "¿Puede la compradora subrogarse en la hipoteca de la promotora?",
+    "jurisdiction": "ES",
+    "expected_labels": ["TERCERA. - SUBROGACIÓN EN EL PRÉSTAMO HIPOTECARIO", "SEGUNDA. - PRECIO Y FORMA DE PAGO"]
+  },
+  {
+    "id": "es_sem_05",
+    "category": "semantic_es",
+    "query": "¿En qué fecha límite debe entregarse la vivienda nueva?",
+    "jurisdiction": "ES",
+    "expected_labels": ["CUARTA. - ENTREGA DE LA VIVIENDA"]
+  },
+  {
+    "id": "es_sem_06",
+    "category": "semantic_es",
+    "query": "¿Qué tribunales son competentes en caso de litigio en el contrato español?",
+    "jurisdiction": "ES",
+    "expected_labels": ["NOVENA. - DOMICILIO Y SUMISIÓN A TRIBUNALES"]
+  },
+  {
+    "id": "es_sem_07",
+    "category": "semantic_es",
+    "query": "¿La promotora mantiene la propiedad hasta que se pague todo el precio?",
+    "jurisdiction": "ES",
+    "expected_labels": ["QUINTA. - PROHIBICIÓN DE DISPONER"]
+  },
+  {
+    "id": "cross_01",
+    "category": "cross_document",
+    "query": "¿Qué consecuencias tiene que una compraventa de inmueble en Bolivia conste en documento privado sin inscripción en Derechos Reales?",
+    "jurisdiction": "BO",
+    "expected_labels": ["CONTRATO DE COMPRAVENTA DE INMUEBLE", "Artículo 1538", "Artículo 1540"]
+  },
+  {
+    "id": "cross_02",
+    "category": "cross_document",
+    "query": "¿Qué remedios tiene el comprador si el bien vendido tiene gravámenes o cargas no declaradas?",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 599", "OCTAVA (SANEAMIENTO Y EVICCIÓN)"]
+  },
+  {
+    "id": "cross_03",
+    "category": "cross_document",
+    "query": "¿Cuándo invalida el error, dolo o violencia el consentimiento en un contrato?",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 473", "Artículo 482", "Artículo 477"]
+  },
+  {
+    "id": "cross_04",
+    "category": "cross_document",
+    "query": "¿Quién puede demandar la nulidad de un contrato y en qué plazo prescribe esa acción?",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 551", "Artículo 552"]
+  },
+  {
+    "id": "cross_05",
+    "category": "cross_document",
+    "query": "¿Cuál es el plazo de prescripción por vicios ocultos de la cosa vendida?",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 635", "Artículo 629"]
+  },
+  {
+    "id": "cross_06",
+    "category": "cross_document",
+    "query": "¿Se puede pactar la resolución de pleno derecho del contrato por incumplimiento?",
+    "jurisdiction": "BO",
+    "expected_labels": ["Artículo 569", "Artículo 568", "NOVENA (INCUMPLIMIENTO DEL CONTRATO)"]
+  },
+  {
+    "id": "unans_01",
+    "category": "unanswerable",
+    "query": "¿Cuál es el canon mensual de arrendamiento y el plazo de alquiler del departamento en Cochabamba?",
+    "jurisdiction": "BO",
+    "expected_labels": []
+  },
+  {
+    "id": "unans_02",
+    "category": "unanswerable",
+    "query": "¿Qué establece el Código de Comercio boliviano sobre el endoso de cheques y letras de cambio?",
+    "jurisdiction": "BO",
+    "expected_labels": []
+  }
+]

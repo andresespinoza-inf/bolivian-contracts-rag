@@ -1,0 +1,69 @@
+# Legal topics for bounded contradiction detection (ADR Section 6).
+# Data, not hardcoded logic: adding a new contract domain or legal issue is a
+# YAML change, not a Python rewrite. Matching is accent- and case-insensitive.
+
+topics:
+  consentimiento_y_partes:
+    description: "Identificación de las partes, consentimiento, firmas y vicios"
+    keywords:
+      - "consentimiento"
+      - "conformidad"
+      - "vendedor"
+      - "comprador"
+      - "compradora"
+      - "firmas"
+      - "vicio"
+      - "nulidad"
+      - "anulabilidad"
+      - "error"
+      - "dolo"
+      - "violencia"
+
+  forma_y_registro:
+    description: "Forma del contrato, documento privado vs. escritura pública y registro"
+    keywords:
+      - "documento privado"
+      - "documento publico"
+      - "escritura publica"
+      - "derechos reales"
+      - "inscripcion"
+      - "oponible"
+      - "publicidad"
+      - "notario"
+      - "minuta"
+      - "protocolo"
+
+  precio_y_pago:
+    description: "Precio pactado, moneda, plazos, forma de pago y mora"
+    keywords:
+      - "precio"
+      - "pago"
+      - "bolivianos"
+      - "euros"
+      - "efectivo"
+      - "transferencia"
+      - "cuotas"
+      - "interes de demora"
+      - "aval bancario"
+
+  saneamiento_y_gravamenes:
+    description: "Gravámenes, hipotecas, evicción y vicios ocultos"
+    keywords:
+      - "gravamen"
+      - "gravamenes"
+      - "hipoteca"
+      - "eviccion"
+      - "saneamiento"
+      - "vicios ocultos"
+      - "vicios"
+      - "garantia"
+
+  entrega_posesion_y_resolucion:
+    description: "Entrega del inmueble, posesión e incumplimiento o resolución"
+    keywords:
+      - "posesion"
+      - "entrega"
+      - "incumplimiento"
+      - "resolucion del contrato"
+      - "clausula resolutoria"
+      - "danos y perjuicios"

@@ -2,7 +2,7 @@
 Hybrid retrieval (BM25 + vector → RRF → rerank) over the whole demo corpus.
 
     python examples/03_hybrid_retrieval.py                 # classical stack, no downloads
-    python examples/03_hybrid_retrieval.py --real-models   # bge-m3 + bge-reranker (needs `pip install .[models]`)
+    python examples/03_hybrid_retrieval.py --real-models   # multilingual-e5-small + mmarco-mMiniLMv2 (needs `pip install .[models]`)
 """
 import sys
 import time
@@ -24,7 +24,7 @@ lexical = BM25LexicalIndex()
 if "--real-models" in sys.argv:
     from contracts_rag.indexing.vector_index import SentenceTransformerVectorIndex
     from contracts_rag.retrieval.reranker import CrossEncoderReranker
-    vector, reranker, mode = SentenceTransformerVectorIndex(), CrossEncoderReranker(), "bge-m3 + bge-reranker-base"
+    vector, reranker, mode = SentenceTransformerVectorIndex(), CrossEncoderReranker(), "multilingual-e5-small + mmarco-mMiniLMv2"
 else:
     from contracts_rag.indexing.tfidf_vector_index import TfidfVectorIndex
     from contracts_rag.retrieval.overlap_reranker import NaiveOverlapReranker

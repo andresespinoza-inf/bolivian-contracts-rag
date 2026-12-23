@@ -1,0 +1,114 @@
+[
+  {
+    "id": "ver_01",
+    "category": "entailment_direct",
+    "doc": "bo_contract",
+    "chunk_prefix": "QUINTA",
+    "claim": "El precio total de la compraventa es de Bs 46.000 y se paga en efectivo en un solo pago a la firma.",
+    "expected": "entailment"
+  },
+  {
+    "id": "ver_02",
+    "category": "contradiction_number",
+    "doc": "bo_contract",
+    "chunk_prefix": "QUINTA",
+    "claim": "El precio pactado de la compraventa es de Bs 95.000 pagaderos en doce cuotas mensuales.",
+    "expected": "contradiction"
+  },
+  {
+    "id": "ver_03",
+    "category": "contradiction_form",
+    "doc": "bo_contract",
+    "chunk_prefix": "CONTRATO DE COMPRAVENTA",
+    "claim": "El contrato consta en escritura pública notarial ya inscrita en Derechos Reales.",
+    "expected": "contradiction"
+  },
+  {
+    "id": "ver_04",
+    "category": "entailment_form",
+    "doc": "bo_contract",
+    "chunk_prefix": "CONTRATO DE COMPRAVENTA",
+    "claim": "El contrato se celebra mediante documento privado que podrá elevarse a público con reconocimiento de firmas.",
+    "expected": "entailment"
+  },
+  {
+    "id": "ver_05",
+    "category": "contradiction_party_swap",
+    "doc": "bo_contract",
+    "chunk_prefix": "DÉCIMA",
+    "claim": "Roberto Calle Mamani como vendedor y Silvia Calle Mamani como compradora suscriben la cláusula de conformidad.",
+    "expected": "contradiction"
+  },
+  {
+    "id": "ver_06",
+    "category": "entailment_possession",
+    "doc": "bo_contract",
+    "chunk_prefix": "SÉPTIMA",
+    "claim": "A la firma del documento el vendedor entrega la posesión total e irrestricta del inmueble a la compradora.",
+    "expected": "entailment"
+  },
+  {
+    "id": "ver_07",
+    "category": "contradiction_encumbrance",
+    "doc": "bo_contract",
+    "chunk_prefix": "OCTAVA",
+    "claim": "El vendedor declara que el lote se encuentra completamente libre de gravámenes.",
+    "expected": "contradiction"
+  },
+  {
+    "id": "ver_08",
+    "category": "neutral_unrelated",
+    "doc": "bo_contract",
+    "chunk_prefix": "QUINTA",
+    "claim": "El vendedor se compromete a entregar el inmueble pintado y con medidor de gas domiciliario.",
+    "expected": "neutral"
+  },
+  {
+    "id": "ver_09",
+    "category": "entailment_statute",
+    "doc": "bo_civil_code",
+    "chunk_prefix": "Artículo 552",
+    "claim": "La acción de nulidad del contrato es imprescriptible.",
+    "expected": "entailment"
+  },
+  {
+    "id": "ver_10",
+    "category": "contradiction_statute",
+    "doc": "bo_civil_code",
+    "chunk_prefix": "Artículo 552",
+    "claim": "La acción de nulidad prescribe a los cinco años de celebrado el contrato.",
+    "expected": "contradiction"
+  },
+  {
+    "id": "ver_11",
+    "category": "entailment_statute",
+    "doc": "bo_civil_code",
+    "chunk_prefix": "Artículo 473",
+    "claim": "No es válido el consentimiento prestado por error, violencia o dolo.",
+    "expected": "entailment"
+  },
+  {
+    "id": "ver_12",
+    "category": "entailment_es_contract",
+    "doc": "es_contract",
+    "chunk_prefix": "CUARTA",
+    "claim": "El plazo previsto para la entrega de la vivienda finaliza el 30 de junio de 2027.",
+    "expected": "entailment"
+  },
+  {
+    "id": "ver_13",
+    "category": "contradiction_es_contract",
+    "doc": "es_contract",
+    "chunk_prefix": "NOVENA",
+    "claim": "Las partes se someten expresamente a los juzgados de Barcelona.",
+    "expected": "contradiction"
+  },
+  {
+    "id": "ver_14",
+    "category": "neutral_es_contract",
+    "doc": "es_contract",
+    "chunk_prefix": "CUARTA",
+    "claim": "La vivienda incluye dos plazas de garaje subterráneo y trastero.",
+    "expected": "neutral"
+  }
+]

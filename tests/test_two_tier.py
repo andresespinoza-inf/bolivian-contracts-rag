@@ -1,6 +1,13 @@
 from contracts_rag.core.models import Chunk, ChunkType, ExtractionConfidence
 from contracts_rag.core.verification import (
-    EntailmentVerifier, VerificationLabel as L, VerificationMethod as M, VerificationResult,
+    EntailmentVerifier,
+    VerificationResult,
+)
+from contracts_rag.core.verification import (
+    VerificationLabel as L,
+)
+from contracts_rag.core.verification import (
+    VerificationMethod as M,
 )
 from contracts_rag.verifiers.two_tier_verifier import TwoTierEntailmentVerifier
 
@@ -17,8 +24,14 @@ class Fixed(EntailmentVerifier):
 
 
 CHUNK = Chunk("d", ChunkType.CLAUSULA, "X", 1, "texto", ExtractionConfidence.ALTA)
-T1 = lambda label, conf: Fixed(VerificationResult(label, conf, M.NLI))
-T2 = lambda label: Fixed(VerificationResult(label, 0.75, M.LLM_FALLBACK, supporting_span="cita"))
+
+
+def T1(label, conf):
+    return Fixed(VerificationResult(label, conf, M.NLI))
+
+
+def T2(label):
+    return Fixed(VerificationResult(label, 0.75, M.LLM_FALLBACK, supporting_span="cita"))
 
 
 def test_confident_tier1_result_is_returned_without_calling_tier2():

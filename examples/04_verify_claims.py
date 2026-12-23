@@ -8,7 +8,10 @@ from contracts_rag.verifiers.nli_verifier import NLIEntailmentVerifier
 from contracts_rag.verifiers.two_tier_verifier import TwoTierEntailmentVerifier
 
 docs = load_corpus()
-find = lambda doc, prefix: next(c for c in doc.all_chunks() if c.label.startswith(prefix))
+
+
+def find(doc, prefix):
+    return next(c for c in doc.all_chunks() if c.label.startswith(prefix))
 cases = [
     ("Price stated in the contract",
      "El precio de la compraventa es de Bs 46.000.", find(docs["bo_contract"], "QUINTA")),

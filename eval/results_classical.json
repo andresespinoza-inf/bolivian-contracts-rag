@@ -1,0 +1,73 @@
+{
+  "retrieval": {
+    "stack": "classical",
+    "corpus_leaf_units": 157,
+    "index_seconds": 0.05,
+    "best_strategy": "Hybrid (BM25 + Vector + RRF)",
+    "strategies": [
+      {
+        "strategy": "BM25 only",
+        "n_queries": 28,
+        "recall@1": 0.5536,
+        "recall@3": 0.7321,
+        "recall@5": 0.7976,
+        "mrr@5": 0.7679,
+        "ndcg@5": 0.7388,
+        "median_ms": 0.58
+      },
+      {
+        "strategy": "TF-IDF",
+        "n_queries": 28,
+        "recall@1": 0.5238,
+        "recall@3": 0.8036,
+        "recall@5": 0.8214,
+        "mrr@5": 0.75,
+        "ndcg@5": 0.7418,
+        "median_ms": 1.89
+      },
+      {
+        "strategy": "Hybrid (BM25 + Vector + RRF)",
+        "n_queries": 28,
+        "recall@1": 0.5595,
+        "recall@3": 0.7679,
+        "recall@5": 0.8155,
+        "mrr@5": 0.7708,
+        "ndcg@5": 0.7489,
+        "median_ms": 2.85
+      },
+      {
+        "strategy": "Hybrid + Overlap Rerank",
+        "n_queries": 28,
+        "recall@1": 0.5476,
+        "recall@3": 0.7619,
+        "recall@5": 0.7738,
+        "mrr@5": 0.75,
+        "ndcg@5": 0.7134,
+        "median_ms": 3.91
+      }
+    ],
+    "best_by_category": {
+      "exact_reference": {
+        "n": 6,
+        "recall@5": 1.0,
+        "mrr@5": 1.0
+      },
+      "semantic_bo": {
+        "n": 9,
+        "recall@5": 0.6111,
+        "mrr@5": 0.4815
+      },
+      "semantic_es": {
+        "n": 7,
+        "recall@5": 0.9286,
+        "mrr@5": 0.8214
+      },
+      "cross_document": {
+        "n": 6,
+        "recall@5": 0.8056,
+        "mrr@5": 0.9167
+      }
+    }
+  },
+  "verification": null
+}

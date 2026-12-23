@@ -3,7 +3,7 @@ from collections import Counter
 
 from _common import label_of, load_corpus
 
-for name, doc in load_corpus().items():
+for _name, doc in load_corpus().items():
     chunks = doc.all_chunks()
     kinds = Counter(f"{c.chunk_type.value}/{c.extraction_confidence.value}" for c in chunks)
     leaves = sum(len(c.leaf_units()) for c in chunks)

@@ -10,7 +10,9 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 def load_corpus():
     ex = RegexStructureExtractor()
-    read = lambda rel: (DATA / rel).read_text(encoding="utf-8")
+
+    def read(rel):
+        return (DATA / rel).read_text(encoding="utf-8")
     return {
         "bo_contract": ex.extract(read("synthetic/contrato_bo_sintetico.txt"), "BO", DocumentType.CONTRATO,
                                   "Bolivian purchase contract (synthetic)", "synthetic fixture"),

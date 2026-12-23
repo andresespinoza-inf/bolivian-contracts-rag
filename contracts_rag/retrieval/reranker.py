@@ -1,22 +1,20 @@
 """
 Bolivian Contracts RAG — Cross-encoder reranker (ADR Section 5).
 
-Real implementation, same network/model-download constraint as
-nli_verifier.py and vector_index.py — not runnable in this sandbox.
-
-Only ever called on the ~20 RRF-fused candidates, never the full corpus:
-cross-encoders score a (query, document) pair jointly with full attention,
-which is accurate but far more expensive per-pair than a bi-encoder
-similarity lookup — the ADR's explicit reason for bounding this step.
+Default model: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (~118M params),
+trained on multilingual MS MARCO (including Spanish) — fast enough for laptop CPUs
+over top-20 RRF candidates. Higher-capacity multilingual alternative:
+`BAAI/bge-reranker-v2-m3`.
 """
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from contracts_rag.core.corpus import unit_text
 from contracts_rag.core.models import Chunk, SubChunk
 
-DEFAULT_MODEL_NAME = "BAAI/bge-reranker-base"
+DEFAULT_MODEL_NAME = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 
 
 class Reranker(ABC):
@@ -35,17 +33,20 @@ class CrossEncoderReranker(Reranker):
         except ImportError as exc:
             raise ImportError(
                 "CrossEncoderReranker requires sentence-transformers. "
-                "Install with: pip install sentence-transformers"
+                "Install with: pip install -e '.[models]'"
             ) from exc
 
+        self.model_name = model_name
         self._model = CrossEncoder(model_name)
 
     def rerank(
         self, query: str, candidates: list[Chunk | SubChunk], top_k: int
     ) -> list[tuple[Chunk | SubChunk, float]]:
-        pairs = [
-            (query, unit.full_text if isinstance(unit, Chunk) else unit.text) for unit in candidates
-        ]
+        if not candidates or top_k <= 0:
+            return []
+        pairs = [(query, unit_text(unit)) for unit in candidates]
         scores = self._model.predict(pairs)
-        ranked = sorted(zip(candidates, scores), key=lambda pair: pair[1], reverse=True)
+        ranked = sorted(
+            zip(candidates, scores, strict=True), key=lambda pair: float(pair[1]), reverse=True
+        )
         return [(unit, float(score)) for unit, score in ranked[:top_k]]

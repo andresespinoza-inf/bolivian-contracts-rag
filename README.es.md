@@ -1,155 +1,175 @@
 # Bolivian Contracts RAG
 
-**Recuperación y verificación sensibles a la estructura sobre contratos bolivianos y normas del Código Civil** — diseñado para que cada afirmación pueda rastrearse hasta la cláusula o el artículo exacto del que proviene, y para que el sistema diga *"no verificado"* en lugar de adivinar.
-
 [English](README.md) · **Español**
 
-El corpus jurídico y los ejemplos están en español; el código, los tests y la documentación están en inglés.
+**RAG verificable y consciente de la estructura jurídica sobre contratos (Bolivia / multi-jurisdicción) y normativa del Código Civil** — diseñado para que cada afirmación apunte a la cláusula o artículo exacto que la respalda, y todo lo que no pueda verificarse se muestre explícitamente como **"no verificado"** en lugar de alucinar.
 
-> **Estado: prototipo de investigación funcional.** Las capas de extracción, recuperación, orquestación de verificación y consistencia de partes están implementadas y cubiertas por 33 tests que se ejecutan sin modelos, GPU ni claves de API. La generación de respuestas, la detección de contradicciones y la interfaz se están construyendo localmente y **todavía no están en este repositorio**; consulta [Qué funciona hoy](#qué-funciona-hoy) para ver el límite exacto.
+![ci](https://github.com/andresespinoza-inf/bolivian-contracts-rag/actions/workflows/tests.yml/badge.svg)
 
-## Por qué esto no es "chat con tu PDF"
+---
 
-Un RAG de tutorial (fragmentos de tamaño fijo, embeddings por defecto, un prompt de una línea) encaja mal en el derecho, por razones propias del dominio:
+## Arquitectura
 
-| Supuesto del RAG genérico | Qué falla en contratos y códigos | Qué hace este proyecto en su lugar |
+```mermaid
+flowchart LR
+    DOC["Contrato / Ley (.txt, .pdf)"] --> EXT["RegexStructureExtractor\n(YAML por jurisdicción)"]
+    EXT --> STORE["CorpusStore\nDeduplicación SHA-256 · Filtros\nGrafo padre y referencias cruzadas"]
+    STORE --> IDX["CombinedIndexer\nBM25 (sin tildes) + VectorIndex (con caché)"]
+    Q["Consulta\n(Q&A o Análisis de Riesgo)"] --> RET["RRFHybridRetriever\nBM25 + Denso -> RRF -> Rerank\n+ Expansión de referencias cruzadas"]
+    IDX --> RET
+    RET --> GEN["LLMAnswerGenerator\n(Groq / Ollama / OpenAI-compat)\nContexto expandido al Chunk padre"]
+    GEN --> VER["TwoTierEntailmentVerifier\nTier 1: NLI multilingüe (batch)\nTier 2: LLM acotado + chequeo literal de cita"]
+    STORE --> DET["HybridContradictionDetector\nConsistencia de partes + NLI por tema\n+ Criterios jurídicos de resolución"]
+    VER --> ASM["VerifyingResponseAssembler\nAfirmaciones segmentadas (verificado / no_verificado / contradicción)"]
+    DET --> ASM
+    ASM --> UI["FastAPI + Interfaz Web\ncon resaltado de fuente"]
+```
+
+## Por qué esto no es un "chat con tu PDF"
+
+| Supuesto de un RAG genérico | Qué falla en contratos y leyes | Qué hace este sistema |
 |---|---|---|
-| Dividir el texto cada N tokens | Separa una regla de su excepción dentro de la misma cláusula; rompe las referencias cruzadas | Divide según la estructura propia del documento (cláusula / artículo / considerando), conserva la cláusula completa como padre y subdivide las largas por sus propios incisos numerados |
-| La similitud semántica es suficiente | "Artículo 1538" o "cláusula quinta" deben coincidir *exactamente* | Recuperación híbrida: BM25 + vectores fusionados con Reciprocal Rank Fusion y luego reranking |
-| Confiar en la cita del LLM | Una cláusula o un artículo inventado es responsabilidad profesional, no una errata | Cada afirmación se contrasta con el fragmento que cita; si no se puede respaldar, se muestra como **no verificada**, nunca se oculta ni se promueve |
-| Un solo parser sirve para todo | Los contratos bolivianos no tienen sección de considerandos; los españoles sí | Los patrones por jurisdicción viven en YAML ([`configs/`](contracts_rag/configs)); añadir una jurisdicción es un cambio de datos, no del motor |
-| Todo necesita un modelo | Algunas comprobaciones jurídicas son deterministas | Donde la regla es mecánica (¿coinciden los firmantes con las partes nombradas en la cláusula primera?), es una función simple, con la evidencia adjunta |
+| Cortar texto cada N tokens | Separa una regla de su excepción; pierde preámbulos y referencias cruzadas | Divide por estructura jurídica (cláusula / artículo / antecedente), conserva preámbulos como `fragmento_sin_clasificar` (`confianza=baja`), sub-divide cláusulas largas por numerales/incisos y expande al `Chunk` padre al generar |
+| Solo similitud semántica | Falla en citas exactas (`Artículo 1538`, `Cláusula Quinta`) y en consultas sin tildes | Retrieval híbrido (BM25 normalizado sin tildes + embeddings multilingües E5 fusionados con RRF), filtros de metadata por jurisdicción/tipo y expansión automática de referencias cruzadas (`Chunk.references_to`) |
+| Confiar en las citas del LLM | Inventar un artículo o cláusula es responsabilidad profesional | Verificación en dos niveles: Tier 1 NLI multilingüe (`mDeBERTa-v3-xnli`) verifica primero cada afirmación; solo los casos ambiguos escalan a Tier 2 LLM con verificación determinista de cita literal; cualquier `chunk_id` inventado se detecta explícitamente |
+| Un solo parser fijo | Los contratos bolivianos no tienen expositivos (`EXPONEN`); los españoles sí | Patrones por jurisdicción en YAML ([`configs/`](contracts_rag/configs)); agregar una jurisdicción es un cambio de datos, no de motor |
+| Usar LLM para todo | Verificar si los firmantes coinciden con la Cláusula Primera es mecánico | Función determinista [`party_consistency.py`](contracts_rag/analysis/party_consistency.py) + `KeywordTopicGrouper` integrados en `HybridContradictionDetector` |
 
-## Qué funciona hoy
+---
 
-| Componente | Estado | Notas |
-|---|---|---|
-| Extracción de estructura (`RegexStructureExtractor`) | ✅ implementado y probado | Cláusulas, artículos, considerandos, secciones, subfragmentos, referencias cruzadas y marcas de confianza |
-| Configuración por jurisdicción (contrato BO, contrato ES, ley BO) | ✅ implementado y probado | YAML, sin cambios de código para añadir una jurisdicción |
-| Comprobación determinista de consistencia de partes | ✅ implementado y probado | Solo formato boliviano; señala, nunca concluye invalidez |
-| Recuperación híbrida: BM25 + fusión RRF | ✅ implementado y probado | Se ejecuta en cualquier equipo, sin descargas |
-| Vector + rerank, pila clásica (TF-IDF, solapamiento de tokens) | ✅ implementado y probado | Sustituto deliberadamente débil para que el pipeline funcione sin descargas |
-| Vector + rerank, pila neuronal (bge-m3, bge-reranker) | 🧪 implementado, **aún sin benchmarks** | `pip install -e ".[models]"` |
-| Verificador de dos niveles — orquestación | ✅ implementado y probado con dobles de prueba | El nivel 2 es opcional; sin él, los resultados ambiguos quedan como "no verificados" |
-| Verificador nivel 1 — modelo NLI | 🧪 implementado, **aún sin benchmarks** | `cross-encoder/nli-deberta-v3-base` |
-| Verificador nivel 2 — LLM | 🧪 solo interfaz y prompt restringido | Ningún LLM está conectado ni evaluado en este repositorio |
-| Detección de contradicciones entre documentos | 🚧 en desarrollo local | Reutilizará el verificador |
-| Generación de respuestas con estado de verificación por afirmación | 🚧 en desarrollo local | Prevista con un LLM local (Ollama) |
-| Interfaz con resaltado de fuentes | 🚧 planificada | |
-| Conjunto de evaluación (recall@k, precisión de citas) | 🚧 planificado | Actualmente **no hay métricas de recuperación**; consulta Limitaciones |
+## Benchmarks medidos (reproducibles)
+
+Resultados ejecutados con [`eval/run_eval.py`](eval/run_eval.py) sobre el corpus incluido (157 unidades hoja: contratos sintéticos de Bolivia y España + 122 artículos del Código Civil boliviano), **28 consultas con respuesta** + **2 trampas sin respuesta** + **14 afirmaciones jurídicas etiquetadas**, medidos en una **Surface Laptop 4 (Ryzen 5, solo CPU)**.
+
+### 1. Ablación de Retrieval (`eval/retrieval_dataset.json`)
+
+| Estrategia | Recall@1 | Recall@3 | Recall@5 | MRR@5 | NDCG@5 | Latencia mediana (CPU) |
+|---|---:|---:|---:|---:|---:|---:|
+| Solo BM25 (normalizado sin tildes) | 0.554 | 0.732 | 0.798 | 0.768 | 0.739 | 0.4 ms |
+| TF-IDF (baseline clásico) | 0.524 | 0.804 | 0.821 | 0.750 | 0.742 | 1.9 ms |
+| Híbrido Clásico (`BM25 + TF-IDF + RRF`) | 0.559 | 0.768 | 0.816 | 0.771 | 0.749 | 2.9 ms |
+| Híbrido Clásico + Overlap Rerank | 0.548 | 0.762 | 0.774 | 0.750 | 0.713 | 3.9 ms |
+| **Denso (`intfloat/multilingual-e5-small`)** | 0.625 | **0.893** | **0.917** | **0.833** | **0.832** | 32.0 ms |
+| **Híbrido Neuronal (`BM25 + E5-small + RRF`)** | **0.643** | 0.786 | 0.863 | **0.833** | 0.812 | 30.7 ms |
+| Híbrido Neuronal + Rerank (`mmarco-mMiniLMv2`) | 0.595 | 0.809 | 0.911 | 0.801 | 0.814 | 2680.0 ms |
+
+### 2. Verificación anti-alucinación en dos niveles (`eval/verification_dataset.json`, 14 afirmaciones)
+
+Tier 1: `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (forzado a `torch.float32` en CPU: redujo el lote de **28.7 s → 5.3 s**, aceleración **5.4×**). Tier 2: `groq/openai/gpt-oss-120b` (invocado **solo** cuando Tier 1 devuelve `neutral` o confianza `< 0.6`).
+
+| Configuración | Exactitud 3 clases | Bloqueo de alucinaciones | Llamadas al LLM | Tiempo total (CPU) |
+|---|---:|---:|---:|---:|
+| **Solo Tier 1 NLI** (sin LLM) | 85.7% (12 / 14) | **100.0%** | 0 / 14 (0%) | 5.3 s |
+| **Dos niveles (NLI + Groq Tier 2)** | **100.0% (14 / 14)** | **100.0%** | **4 / 14 (28.6%)** | **7.1 s** |
+
+Tier 1 resuelve localmente el **71.4%** de los casos sin gastar tokens de LLM; los 2 casos ambiguos del Art. 552 (*imprescriptibilidad*) escalan automáticamente a Tier 2, logrando **100% de exactitud** con citas literales verificadas.
+
+### 3. Evaluación End-to-End con Groq (`openai/gpt-oss-120b`)
+
+- **Abstención en preguntas trampa fuera de corpus:** **100.0% (2/2)** (cero alucinaciones).
+- **Tasa de afirmaciones verificadas en consultas respondidas:** **94.4% (9/10)** (la afirmación restante fue detectada como `contradiccion_detectada`).
+- **Promedio global sobre consultas respondibles (incluyendo abstenciones):** **56.7%** — en 2/5 consultas de muestra donde el top-6 no trajo el chunk esperado, el modelo prefirió abstenerse antes que inventar desde memoria paramétrica.
+
+Reportes completos: [`eval/results_classical.md`](eval/results_classical.md) · [`eval/results_neural.md`](eval/results_neural.md) · [`eval/results_neural.json`](eval/results_neural.json).
+
+---
 
 ## Inicio rápido
+
+### 1. Tests, lint y verificación de tipos (sin descargas ni API keys)
 
 ```bash
 git clone https://github.com/andresespinoza-inf/bolivian-contracts-rag.git
 cd bolivian-contracts-rag
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-pytest -q                                               # 33 tests, ~1 s, sin modelos
+pip install -e ".[api,pdf,dev]"
 
-python examples/01_extract_structure.py
-python examples/02_party_consistency.py
-python examples/03_hybrid_retrieval.py
+pytest -q                                              # 54 tests
+ruff check contracts_rag tests eval examples
+mypy contracts_rag
+```
 
-# Opcional — modelos neuronales reales (descarga ~4 GB desde Hugging Face la primera vez)
+### 2. Levantar el backend FastAPI y la UI interactiva
+
+Funciona con el **tier gratuito de Groq** (recomendado: [console.groq.com/keys](https://console.groq.com/keys)), con **Ollama local**, o **sin LLM** (modo extractivo + auditoría determinista):
+
+```bash
+cp .env.example .env                                   # define GROQ_API_KEY (o usa export abajo)
+export GROQ_API_KEY="gsk_..."                          # opcional
+export RAG_STACK="classical"                           # o "neural" tras instalar .[models]
+uvicorn contracts_rag.api.app:app --reload
+```
+
+Abre **http://127.0.0.1:8000** (UI con resaltado de fuente) o **http://127.0.0.1:8000/docs** (Swagger).
+
+### 3. Stack neuronal multilingüe y benchmarks
+
+```bash
+# En laptops sin GPU dedicada, instala PyTorch solo CPU primero (~210 MB vs ~2.5 GB):
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[models]"
-python examples/03_hybrid_retrieval.py --real-models
-python examples/04_verify_claims.py
+
+python eval/run_eval.py --stack classical
+python eval/run_eval.py --stack neural
+GROQ_API_KEY="gsk_..." python eval/run_eval.py --stack neural --with-llm
 ```
 
-## Ejemplo: una alerta de formación del consentimiento, sin ningún modelo
+### 4. Docker
 
-En la doctrina boliviana, los cuatro requisitos de formación del contrato son consentimiento, objeto, causa y forma. El consentimiento aparece dos veces en un contrato —las partes identificadas en la cláusula primera y los firmantes al final— y deben coincidir. `examples/02_party_consistency.py` comprueba exactamente eso sobre el contrato sintético incluido, donde el bloque de firmas nombra deliberadamente a otras personas:
-
-```text
-status: INCONSISTENT
-parties clause : ['ROBERTO CALLE MAMANI', 'SILVIA CALLE MAMANI']
-closing clause : ['ELIAS FLORES CONDORI', 'TERESA ROJAS LIMACHI']
-
-Names identified in the parties clause do not match the names in the closing/signature
-clause. Requires lawyer review (possible consent-formation issue); this is a flag, not
-a finding of invalidity.
-evidence chunk ids (for highlighting): ['5f26…', 'ca86…']      # los ids cambian en cada ejecución
+```bash
+docker build -t bolivian-contracts-rag .
+docker run -p 8000:8000 -e GROQ_API_KEY="gsk_..." bolivian-contracts-rag
 ```
 
-El informe incluye los ids de ambos fragmentos de origen para que una interfaz pueda resaltarlos en paralelo. El encuadre jurídico (error, dolo, nulidad vs. anulabilidad) vive en el extracto del Código Civil incluido (arts. 473–482, 549–559), de modo que el sistema puede *recuperar* la norma en lugar de afirmarla de memoria.
+---
 
-## Ejemplo: recuperación híbrida sobre el corpus incluido
+## Decisiones de ingeniería y aprendizajes
 
-Salida de `examples/03_hybrid_retrieval.py` con la **pila clásica** (sin descargas). Las etiquetas están truncadas y las flechas son anotaciones mías; el ranking en sí no está editado, incluidas sus debilidades:
+El detalle completo está en [`docs/architecture-decisions.md`](docs/architecture-decisions.md). Puntos clave:
 
-```text
-Q: ¿Qué pasa si el contrato de compraventa no consta en documento público?
-  #1  CONTRATO DE COMPRAVENTA DE INMUEBLE Conste por el presente doc…   (el preámbulo de "documento privado")
-  #2  SEXTA. - ESCRITURA PÚBLICA. La escritura pública de compravent…
-  #3  Artículo 491°.- (Contratos y actos que deben hacerse por docum…
-  #4  Artículo 569°.- (Cláusula resolutoria) …                           ← acierto débil
+1. **Modelos nativos para español y CPU:** cambiar de modelos centrados en inglés/chino (`nli-deberta-v3-base`, `bge-reranker-base`) a `intfloat/multilingual-e5-small` (con prefijos `query:`/`passage:` y caché `.npy`), `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` y `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` elevó `semantic_bo` Recall@5 de `0.611 → 0.889` corriendo en CPU (~31 ms/consulta).
+2. **Lectura dinámica de `id2label` en NLI:** evita la inversión silenciosa de etiquetas entre distintos checkpoints de Hugging Face.
+3. **Optimización `float32` en CPU:** forzar `dtype=torch.float32` en `mDeBERTa-v3-xnli` aceleró **5.4×** la inferencia en CPU (28.7 s → 5.3 s) sin pérdida de precisión.
+4. **Salvaguardas deterministas de citas:** el generador usa tags compactos (`C1`, `C2`, …) mapeados a UUIDs reales; `VerifyingResponseAssembler` atrapa cualquier `chunk_id` inventado (`invalid_chunk_id`) y `LLMEntailmentVerifier` verifica literalmente si la `CITA:` existe en el fragmento fuente.
+5. **Resiliencia a rate limits:** `OpenAICompatibleClient` interpreta `Retry-After` y el tiempo de espera devuelto por Groq en errores `429`.
 
-Q: nulidad del contrato por vicios del consentimiento
-  #1  Artículo 556°.- (Prescriptibilidad de la acción de anulación) …
-  #2  Artículo 550°.- (Nulidad parcial del contrato) …
-  #3  Artículo 549°.- (Casos de nulidad del contrato) …
-  #4  Artículo 633°.- (Perecimiento de la cosa) …                        ← acierto irrelevante
-```
-
-Las normas correctas aparecen, pero la cola es ruidosa. Eso es lo que produce una pila léxica/TF-IDF; si la pila neuronal lo mejora es algo que **todavía no he medido** y no quiero afirmar.
-
-## Decisiones de diseño
-
-1. **Fragmentar según la estructura jurídica, indexar solo las hojas.** La cláusula o el artículo es la unidad atómica. Si supera el umbral de tokens, se divide por sus propios sub-marcadores (`2.1.`, `a)`, `I.`), con una ventana de tokens simple solo como último recurso, registrada como tal. El índice contiene únicamente las unidades hoja, nunca un padre *y* sus hijos, lo que duplicaría el mismo texto.
-2. **Nunca descartar texto en silencio.** Todo lo que no coincide con un marcador conocido se conserva como `fragmento_sin_clasificar` con `confidence=baja`. No es cosmético: la línea inicial del contrato boliviano incluido ("documento privado, que podrá ser elevado a público…") está *antes* de la cláusula primera y es precisamente la evidencia de un riesgo de forma/registro.
-3. **La configuración es datos.** Los patrones de marcadores por jurisdicción y tipo de documento viven en YAML. La plantilla española tiene considerandos numerados (`EXPONEN I–III`) que la boliviana no tiene; al motor le da igual.
-4. **Verificación en dos niveles, con el segundo opcional.** Un clasificador NLI dedicado contrasta cada afirmación con el fragmento que cita (barato, determinista y de un tipo de modelo distinto al que generó la afirmación). Solo los casos ambiguos pasan a un LLM, con una respuesta restringida de tres opciones (*supports / contradicts / not applicable*), porque un sí/no no distingue "no lo menciona" de "lo contradice". Sin LLM configurado, los casos ambiguos se informan como *no verificados*, y una etiqueta NLI de baja confianza nunca se promueve a verificada.
-5. **Fusión de rangos, no de puntuaciones.** Las puntuaciones BM25 no tienen cota; la similitud coseno sí. Las sumas ponderadas son frágiles entre corpus; RRF usa solo los rangos.
-6. **Determinista donde la ley es determinista.** La consistencia entre firmas y partes es una función, no un prompt.
-
-## Notas de ingeniería: lo que me enseñaron los PDFs reales
-
-El parser se desarrolló sobre contratos reales mantenidos en privado (no redistribuidos) y luego se volvió a verificar con los fixtures sintéticos de este repositorio, que reproducen las mismas particularidades.
-
-- **Los encabezados se parten.** La extracción de PDF divide `SEXTA (OBLIGACIONES / DE LAS PARTES).-` en dos líneas; los números romanos españoles llegan solos en su propia línea. Por eso los marcadores no pueden exigir su puntuación de cierre en la misma línea.
-- **La coincidencia sin distinguir mayúsculas crea fragmentos falsos.** Una línea partida que empieza con la palabra *segunda* en "…la cláusula / segunda…" no debe abrir una nueva cláusula; la coincidencia de marcadores distingue mayúsculas a propósito.
-- **La pérdida silenciosa es fácil de escribir.** Dos bugs de este tipo aparecieron al construir casos de prueba con documentos reales: un preámbulo descartado y —al dividir una cláusula larga por sus incisos numerados— la frase introductoria antes del primer inciso, que se perdía (en el fixture español, la frase que fija el precio). El segundo tiene un test de regresión que reconstruye cada cláusula padre a partir de sus subfragmentos y falla si falta una sola palabra; comprobé que el test falla de verdad cuando se elimina la corrección.
-- **El sesgo de frecuencia de términos es real.** En los documentos reales, una cláusula larga de calendario de pagos superaba en ranking a otra más corta y directamente relevante con BM25/TF-IDF. Es el tipo de caso que motiva la recuperación semántica; todavía no he cuantificado la mejora.
-
-## Limitaciones (leer antes de juzgar el proyecto)
-
-- **Corpus diminuto y fixtures sintéticos.** Dos contratos de compraventa sintéticos (Bolivia y España) y un extracto del Código Civil boliviano compilado a mano (122 artículos, vigente desde el 2 de abril de 1976 según su art. 1570; **verificar contra el texto oficial antes de confiar en él**). El fixture boliviano deriva de un contrato real con todos los identificadores reemplazados; el español es texto original modelado sobre la estructura de una plantilla notarial.
-- **Todavía no hay evaluación.** No existe un conjunto de preguntas etiquetadas, por lo que no hay cifras de recall@k ni de precisión de citas. Cualquier afirmación sobre la calidad de la recuperación es cualitativa hasta que exista.
-- **Componentes neuronales sin benchmarks.** Las rutas bge-m3 / bge-reranker / NLI están implementadas, pero no he publicado resultados.
-- **La consistencia de partes es una heurística.** Lee secuencias de nombres en mayúsculas, está calibrada solo con contratos bolivianos y devuelve `not_evaluable` en otros casos en lugar de adivinar.
-- **La extracción por regex tiene límites.** Maneja los formatos configurados en YAML. Un layout nuevo necesita una configuración nueva, y los documentos escaneados necesitan OCR aguas arriba.
-- **No es asesoría legal.** Es un prototipo de investigación. Sus alertas son indicios para la revisión de un abogado, no conclusiones.
-
-## Roadmap (en desarrollo local)
-
-- Detección de contradicciones entre documentos, reutilizando el verificador sobre fragmentos agrupados por tema
-- Generación de respuestas donde cada frase lleve su fuente y su estado de verificación, con un LLM local
-- Una interfaz mínima que resalte la cláusula de origen junto a la respuesta
-- Un conjunto de evaluación pequeño etiquetado a mano y métricas de recuperación y citas
-- Una segunda jurisdicción completamente por configuración (España está conectada solo para contratos)
+---
 
 ## Estructura del repositorio
 
 ```text
 contracts_rag/
-  core/          modelo de datos (Document, Section, Chunk, SubChunk) e interfaces
-  extractors/    extractor de estructura por regex
-  configs/       patrones por jurisdicción (YAML)
-  indexing/      índices BM25, TF-IDF y sentence-transformers
-  retrieval/     fusión RRF, recuperador híbrido y rerankers
-  verifiers/     nivel NLI, nivel LLM (cliente inyectable) y orquestador de dos niveles
-  analysis/      comprobación determinista de consistencia de partes
-data/            contratos sintéticos + extracto del Código Civil (ver data/README.md)
-examples/        demos ejecutables
-tests/           33 tests
-docs/            [registro de decisiones de arquitectura](docs/architecture-decisions.md)
+  core/          modelos de datos, CorpusStore (dedupe/filtros/padre/refs), interfaces ABC
+  configs/       patrones YAML por jurisdicción (BO_contrato, ES_contrato, BO_ley, topics)
+  extractors/    RegexStructureExtractor
+  ingestion/     carga de texto y PDF opcional (pypdf)
+  indexing/      BM25 (sin tildes), TF-IDF, SentenceTransformerVectorIndex (caché en disco)
+  retrieval/     RRF, RRFHybridRetriever, CrossEncoderReranker, NaiveOverlapReranker
+  llm/           OpenAICompatibleClient (Groq, Ollama, OpenAI, OpenRouter, vLLM)
+  verifiers/     NLI multilingüe Tier 1 (batch), LLM Tier 2 (cita verificada), TwoTier
+  analysis/      verificación determinista de consistencia de partes
+  contradiction/ KeywordTopicGrouper + HybridContradictionDetector + criterios jurídicos
+  generation/    LLMAnswerGenerator (Q&A + Riesgo) + VerifyingResponseAssembler
+  pipeline.py    fachada de alto nivel ContractsRAGPipeline
+  api/           FastAPI + esquemas Pydantic v2
+web/             interfaz web interactiva con resaltado de fuente
+eval/            30 consultas, 14 claims etiquetados, ablación y reportes reproducibles
+data/            contratos sintéticos BO/ES + extracto del Código Civil (sin datos privados)
+examples/        5 scripts ejecutables
+tests/           54 tests unitarios y de integración (CI: pytest + ruff + mypy)
 ```
 
-## Acerca de
+## Limitaciones
 
-Creado por un abogado boliviano (titulado en 2022; maestría en derecho civil y de familia en curso) que también estudia informática, con enfoque en IA y ciencia de datos. El conocimiento del dominio es el punto: el diseño sigue cómo se forman y se impugnan realmente los contratos en el derecho civil boliviano, en lugar de tratar el texto jurídico como prosa genérica.
+- **Corpus acotado:** los fixtures incluidos son 2 contratos sintéticos (BO, ES) y un extracto de 122 artículos del Código Civil boliviano (verificar contra texto oficial antes de cualquier uso real).
+- **Sin OCR:** PDFs escaneados como imagen requieren OCR previo.
+- **Heurística de consistencia de partes:** calibrada para contratos bolivianos en mayúsculas; en otras jurisdicciones devuelve `not_evaluable` en lugar de adivinar.
+- **No constituye asesoramiento legal:** las alertas apoyan la revisión de un abogado, no reemplazan su criterio.
+
+## Acerca del autor
+
+Desarrollado por **Andres Maximiliano Espinoza Romero** — abogado titulado en Bolivia (2022, maestrante en Derecho Civil y Familiar) y estudiante de Informática (mención IA y Ciencia de Datos, UMSA).
 
 ## Licencia
 
-MIT — ver [LICENSE](LICENSE). El extracto del Código Civil incluido es texto legal público; los fixtures no contienen datos personales reales.
+MIT — ver [LICENSE](LICENSE).

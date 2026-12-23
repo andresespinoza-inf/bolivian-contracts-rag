@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bolivian-contracts-rag"
-version = "0.1.0"
-description = "Structure-aware, verifiable retrieval over Bolivian (and comparable) contracts and civil-code norms"
+version = "0.2.0"
+description = "Structure-aware, verifiable RAG over Bolivian (and multi-jurisdiction) contracts and civil-code norms"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Andres Maximiliano Espinoza Romero" }]
-keywords = ["rag", "legal-tech", "nlp", "bolivia", "information-retrieval", "contracts"]
+keywords = ["rag", "legal-tech", "nlp", "bolivia", "information-retrieval", "contracts", "verification"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Legal Industry",
@@ -20,15 +20,27 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = ["pyyaml>=6.0", "rank_bm25>=0.2.2", "scikit-learn>=1.3"]
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "rank_bm25>=0.2.2",
+    "scikit-learn>=1.3",
+]
 
 [project.urls]
 Repository = "https://github.com/andresespinoza-inf/bolivian-contracts-rag"
 
 [project.optional-dependencies]
-# Real semantic models (downloads weights from Hugging Face on first use)
+# CPU-friendly multilingual neural stack (downloads ~1.5 GB total on first use)
 models = ["sentence-transformers>=3.0"]
-dev = ["pytest>=8.0"]
+pdf = ["pypdf>=4.0"]
+api = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10", "types-PyYAML>=6.0"]
+all = ["bolivian-contracts-rag[models,pdf,api,dev]"]
+
+[project.scripts]
+contracts-rag-api = "contracts_rag.api.app:run_server"
 
 [tool.setuptools.packages.find]
 include = ["contracts_rag*"]
@@ -39,3 +51,17 @@ contracts_rag = ["configs/*.yaml"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 105
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true

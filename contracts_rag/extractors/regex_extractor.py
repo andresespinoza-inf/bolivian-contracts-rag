@@ -123,7 +123,6 @@ class RegexStructureExtractor(StructureExtractor):
             if section_label is not None:
                 flush_chunk()
                 current_chunk_type = None
-                current_label = None
                 current_section = Section(
                     document_id=document.document_id,
                     label=section_label,

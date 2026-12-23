@@ -1,16 +1,17 @@
 # Bolivian Contracts RAG — Architecture Decision Record (ADR)
 
-**Status:** Target architecture — partially implemented (see README for the current status table)
-**Scope:** Retrieval and verification system for contracts (court rulings are out of scope for now, though the schema reserves their chunk types), designed for multi-jurisdiction use from the ground up.
+**Status:** Implemented & benchmarked — v0.2.0 (see README and `eval/` for measured results)
+**Scope:** Verifiable retrieval, contradiction detection, and grounded generation over multi-jurisdiction contracts and civil-code norms (court rulings remain modeled in the schema as an extensibility point, outside v0.2 scope).
 **Non-goal:** This is not a client-specific or company-specific system. It is a portfolio-grade reference implementation demonstrating architectural judgment applied to a legal-domain RAG problem.
 
 ---
 
-> **Status note.** This ADR describes the *target* architecture. Implemented and tested today:
-> structure extraction (Sec. 2–3), hybrid retrieval pieces (Sec. 5), the two-tier verifier orchestration
-> (Sec. 4) and a deterministic party-consistency check. **Not implemented yet:** contradiction detection
-> (Sec. 6), answer generation, the segmented API / UI (Sec. 8), pgvector storage and the FastAPI/Vue stack.
-> See the repository README for the honest, current status table.
+> **Status note (v0.2.0).** All core layers described in this ADR are implemented and tested:
+> structure extraction (Sec. 2–3), hybrid retrieval with metadata filtering and cross-reference expansion
+> (Sec. 5), two-tier verification with multilingual NLI + span-checked LLM fallback (Sec. 4),
+> contradiction detection integrating deterministic party-consistency checks (Sec. 6), grounded Q&A and
+> risk-analysis generation with an OpenAI-compatible client (Groq / Ollama / OpenAI), segmented
+> FastAPI + source-highlighting UI (Sec. 8), and a reproducible evaluation harness (`eval/`).
 
 
 ## 1. Problem statement — why not a generic RAG
@@ -297,11 +298,21 @@ Rejected alternatives and why:
 
 ---
 
-## 10. Build order (already agreed)
+## 10. Implementation evolution & empirical refinements (v0.1 → v0.2)
 
-1. Metadata classes + `StructureExtractor` interface + `RegexStructureExtractor` implementation
-2. Anti-hallucination verification flow (`EntailmentVerifier`, two-tier)
-3. Remaining components: `Indexer`, `HybridRetriever`, `TopicGrouper`, `ContradictionDetector`, `AnswerGenerator`, `ResponseAssembler`
-4. Frontend (Vue, side-by-side view with segment-level highlighting)
+Key refinements validated empirically on CPU hardware (Ryzen 5, no discrete GPU):
 
-Build the full pipeline end-to-end with the simplest version of each layer first (basic NLI, RRF with fixed k, contradiction detection without the legal-resolution layer); deepen sophistication per layer afterward. A complete but simple pipeline demonstrates more than one perfected component in isolation.
+1. **Spanish-native multilingual models over English-centric defaults:**
+   - Embeddings: `intfloat/multilingual-e5-small` (with automatic `"query: "` / `"passage: "` prefixes) and SHA-256-keyed `.npy` disk caching (`contracts_rag/indexing/vector_index.py`).
+   - Reranker: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (Spanish-capable, ~118M params) instead of EN/ZH `bge-reranker-base`.
+   - Tier 1 NLI: `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` instead of English-only `nli-deberta-v3-base`, with dynamic `model.config.id2label` resolution (preventing silent logit index inversion across checkpoints) and forced `torch.float32` on CPU (5.4× speedup over emulated `float16`).
+2. **Accent-normalized BM25 + metadata filtering + cross-reference expansion:**
+   - `BM25LexicalIndex` strips Unicode combining marks so diacritic-free Spanish queries (`"articulo 1538"`) match accented text.
+   - `CorpusStore` handles SHA-256 deduplication (`raw_text_hash`), jurisdiction/document-type filtering, Small-to-Big parent-chunk expansion from `SubChunk`, and deterministic resolution of `Chunk.references_to`.
+3. **Provider-agnostic LLM layer & deterministic citation safeguards:**
+   - `OpenAICompatibleClient` (`httpx`) covers Groq free tier, Ollama local, OpenAI, OpenRouter, and vLLM behind one adapter.
+   - `LLMAnswerGenerator` maps compact tags (`C1`, `C2`, …) back to real UUID `chunk_id`s to avoid UUID transcription typos; `VerifyingResponseAssembler` catches fabricated chunk IDs (`invalid_chunk_id`); `LLMEntailmentVerifier` verifies deterministically whether Tier 2's quoted `CITA:` appears literally in the source chunk.
+4. **Deterministic party-consistency integration:**
+   - `HybridContradictionDetector` integrates `check_party_consistency` as a zero-model `party_mismatch` finding alongside topic-bounded (`configs/topics.yaml`) NLI/LLM contradiction checks and legal `resolution_hint`s.
+5. **Reproducible evaluation (`eval/`):**
+   - Added 30 retrieval queries + 14 labeled legal claims (`eval/run_eval.py`) comparing BM25, TF-IDF, Dense E5, Hybrid RRF, and Cross-Encoder Reranking, plus NLI Tier 1 accuracy and hallucination block rate.

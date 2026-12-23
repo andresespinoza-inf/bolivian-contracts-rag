@@ -1,36 +1,33 @@
 """
 Bolivian Contracts RAG — Lexical (BM25) index.
 
-This is one of the two branches HybridRetriever fuses (ADR Section 5),
-split into its own small interface rather than buried inside a monolithic
-retriever — same "one responsibility per class" principle as the rest of
-the project.
-
-Unlike the vector index and the cross-encoder reranker, this one needs no
-pretrained model weights — rank_bm25 is pure Python/NumPy term statistics,
-so it's the one piece of the retrieval layer that's fully real and testable
-inside this sandbox.
+One of the two retrieval branches fused by HybridRetriever (ADR Section 5).
+Uses Unicode NFD accent normalization so Spanish queries without diacritics
+("articulo 1538", "documento publico", "clausula quinta") match accented
+source text reliably.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from abc import ABC, abstractmethod
 
 from rank_bm25 import BM25Okapi
 
+from contracts_rag.core.corpus import unit_id, unit_text
 from contracts_rag.core.models import Chunk, SubChunk
 
 _TOKEN_PATTERN = re.compile(r"\w+", re.UNICODE)
 
 
+def _strip_accents(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+
+
 def _tokenize(text: str) -> list[str]:
-    # Deliberately simple: lowercase + word-boundary split, no stemming.
-    # Spanish legal text would benefit from stemming/lemmatization (e.g.
-    # "cláusula"/"cláusulas" currently count as different terms) — flagged
-    # here as a known, documented limitation rather than silently accepted,
-    # consistent with the project's "never hide known gaps" rule.
-    return _TOKEN_PATTERN.findall(text.lower())
+    return _TOKEN_PATTERN.findall(_strip_accents(text).lower())
 
 
 class LexicalIndex(ABC):
@@ -39,7 +36,12 @@ class LexicalIndex(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def search(self, query: str, top_k: int) -> list[tuple[Chunk | SubChunk, float]]:
+    def search(
+        self,
+        query: str,
+        top_k: int,
+        allowed_unit_ids: set[str] | None = None,
+    ) -> list[tuple[Chunk | SubChunk, float]]:
         """Returns (unit, bm25_score) pairs, highest score first."""
         raise NotImplementedError
 
@@ -51,16 +53,25 @@ class BM25LexicalIndex(LexicalIndex):
 
     def index(self, leaf_units: list[Chunk | SubChunk]) -> None:
         self._units = list(leaf_units)
-        corpus_text = [
-            unit.full_text if isinstance(unit, Chunk) else unit.text for unit in self._units
-        ]
-        tokenized_corpus = [_tokenize(text) for text in corpus_text]
-        self._bm25 = BM25Okapi(tokenized_corpus)
+        tokenized_corpus = [_tokenize(unit_text(unit)) for unit in self._units]
+        self._bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
 
-    def search(self, query: str, top_k: int) -> list[tuple[Chunk | SubChunk, float]]:
+    def search(
+        self,
+        query: str,
+        top_k: int,
+        allowed_unit_ids: set[str] | None = None,
+    ) -> list[tuple[Chunk | SubChunk, float]]:
         if self._bm25 is None:
+            if not self._units:
+                return []
             raise RuntimeError("BM25LexicalIndex.search() called before index()")
 
         scores = self._bm25.get_scores(_tokenize(query))
-        ranked = sorted(zip(self._units, scores), key=lambda pair: pair[1], reverse=True)
-        return [pair for pair in ranked if pair[1] > 0][:top_k]
+        candidates = [
+            (unit, float(score))
+            for unit, score in zip(self._units, scores, strict=True)
+            if score > 0 and (allowed_unit_ids is None or unit_id(unit) in allowed_unit_ids)
+        ]
+        candidates.sort(key=lambda pair: pair[1], reverse=True)
+        return candidates[:top_k]

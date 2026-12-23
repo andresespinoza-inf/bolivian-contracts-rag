@@ -23,7 +23,6 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from enum import Enum
 
-
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------
@@ -74,9 +73,9 @@ class Document:
     document_id: str = field(default_factory=lambda: str(uuid.uuid4()))
 
     # Populated by StructureExtractor.extract(); not set at construction time.
-    sections: list["Section"] = field(default_factory=list)
+    sections: list[Section] = field(default_factory=list)
     # Chunks with no Section parent (the common case for simple contracts).
-    chunks: list["Chunk"] = field(default_factory=list)
+    chunks: list[Chunk] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.raw_text_hash = hashlib.sha256(self.raw_text.encode("utf-8")).hexdigest()
@@ -88,7 +87,7 @@ class Document:
         # Rule from the ADR: never assume a norm is in force by default.
         self.vigencia_no_verificada = requires_effective_date and self.effective_date is None
 
-    def all_chunks(self) -> list["Chunk"]:
+    def all_chunks(self) -> list[Chunk]:
         """Every Chunk in the document, whether attached to a Section or not."""
         result = list(self.chunks)
         for section in self.sections:
@@ -106,7 +105,7 @@ class Section:
     label: str
     order: int
     section_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    chunks: list["Chunk"] = field(default_factory=list)
+    chunks: list[Chunk] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +124,7 @@ class Chunk:
     chunk_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     references_to: list[str] = field(default_factory=list)
     embedding_id: str | None = None
-    sub_chunks: list["SubChunk"] = field(default_factory=list)
+    sub_chunks: list[SubChunk] = field(default_factory=list)
 
     @property
     def token_count(self) -> int:
@@ -137,7 +136,7 @@ class Chunk:
     def is_atomic(self) -> bool:
         return len(self.sub_chunks) == 0
 
-    def leaf_units(self) -> list["Chunk | SubChunk"]:
+    def leaf_units(self) -> list[Chunk | SubChunk]:
         """
         The unit(s) that should actually be indexed for retrieval.
         Enforces the ADR rule: never index a parent Chunk alongside its

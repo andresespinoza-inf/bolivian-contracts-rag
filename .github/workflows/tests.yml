@@ -1,7 +1,7 @@
-name: tests
+name: ci
 on: [push, pull_request]
 jobs:
-  pytest:
+  test-and-lint:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -11,5 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -e ".[dev]"      # no neural models: tests run on the classical stack
+      - run: pip install -e ".[api,pdf,dev]"
+      - run: ruff check contracts_rag tests eval examples
+      - run: mypy contracts_rag
       - run: pytest -q

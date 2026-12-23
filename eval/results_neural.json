@@ -1,0 +1,292 @@
+{
+  "retrieval": {
+    "stack": "neural",
+    "corpus_leaf_units": 157,
+    "index_seconds": 11.22,
+    "best_strategy": "Dense (multilingual-e5-small)",
+    "strategies": [
+      {
+        "strategy": "BM25 only",
+        "n_queries": 28,
+        "recall@1": 0.5536,
+        "recall@3": 0.7321,
+        "recall@5": 0.7976,
+        "mrr@5": 0.7679,
+        "ndcg@5": 0.7388,
+        "median_ms": 0.36
+      },
+      {
+        "strategy": "Dense (multilingual-e5-small)",
+        "n_queries": 28,
+        "recall@1": 0.625,
+        "recall@3": 0.8929,
+        "recall@5": 0.9167,
+        "mrr@5": 0.8333,
+        "ndcg@5": 0.8319,
+        "median_ms": 26.91
+      },
+      {
+        "strategy": "Hybrid (BM25 + Vector + RRF)",
+        "n_queries": 28,
+        "recall@1": 0.6429,
+        "recall@3": 0.7857,
+        "recall@5": 0.8631,
+        "mrr@5": 0.8333,
+        "ndcg@5": 0.8122,
+        "median_ms": 28.1
+      },
+      {
+        "strategy": "Hybrid + Rerank (mmarco-mMiniLMv2-L12-H384-v1)",
+        "n_queries": 28,
+        "recall@1": 0.5952,
+        "recall@3": 0.8095,
+        "recall@5": 0.9107,
+        "mrr@5": 0.8006,
+        "ndcg@5": 0.8135,
+        "median_ms": 1947.81
+      }
+    ],
+    "best_by_category": {
+      "exact_reference": {
+        "n": 6,
+        "recall@5": 1.0,
+        "mrr@5": 1.0
+      },
+      "semantic_bo": {
+        "n": 9,
+        "recall@5": 0.8889,
+        "mrr@5": 0.6296
+      },
+      "semantic_es": {
+        "n": 7,
+        "recall@5": 1.0,
+        "mrr@5": 1.0
+      },
+      "cross_document": {
+        "n": 6,
+        "recall@5": 0.7778,
+        "mrr@5": 0.7778
+      }
+    }
+  },
+  "verification": {
+    "verifier": "TwoTier (mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 + openai/gpt-oss-120b)",
+    "n_cases": 14,
+    "exact_accuracy": 1.0,
+    "hallucination_block_rate": 1.0,
+    "total_ms": 7060.2,
+    "details": [
+      {
+        "id": "ver_01",
+        "category": "entailment_direct",
+        "expected": "entailment",
+        "predicted": "entailment",
+        "confidence": 0.961,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_02",
+        "category": "contradiction_number",
+        "expected": "contradiction",
+        "predicted": "contradiction",
+        "confidence": 0.961,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_03",
+        "category": "contradiction_form",
+        "expected": "contradiction",
+        "predicted": "contradiction",
+        "confidence": 0.995,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_04",
+        "category": "entailment_form",
+        "expected": "entailment",
+        "predicted": "entailment",
+        "confidence": 0.996,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_05",
+        "category": "contradiction_party_swap",
+        "expected": "contradiction",
+        "predicted": "contradiction",
+        "confidence": 0.992,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_06",
+        "category": "entailment_possession",
+        "expected": "entailment",
+        "predicted": "entailment",
+        "confidence": 0.996,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_07",
+        "category": "contradiction_encumbrance",
+        "expected": "contradiction",
+        "predicted": "contradiction",
+        "confidence": 0.992,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_08",
+        "category": "neutral_unrelated",
+        "expected": "neutral",
+        "predicted": "neutral",
+        "confidence": 0.75,
+        "method": "llm_fallback",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_09",
+        "category": "entailment_statute",
+        "expected": "entailment",
+        "predicted": "entailment",
+        "confidence": 0.85,
+        "method": "llm_fallback",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_10",
+        "category": "contradiction_statute",
+        "expected": "contradiction",
+        "predicted": "contradiction",
+        "confidence": 0.85,
+        "method": "llm_fallback",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_11",
+        "category": "entailment_statute",
+        "expected": "entailment",
+        "predicted": "entailment",
+        "confidence": 0.996,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_12",
+        "category": "entailment_es_contract",
+        "expected": "entailment",
+        "predicted": "entailment",
+        "confidence": 0.903,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_13",
+        "category": "contradiction_es_contract",
+        "expected": "contradiction",
+        "predicted": "contradiction",
+        "confidence": 0.922,
+        "method": "nli",
+        "inconclusive_reason": null,
+        "correct": true
+      },
+      {
+        "id": "ver_14",
+        "category": "neutral_es_contract",
+        "expected": "neutral",
+        "predicted": "neutral",
+        "confidence": 0.75,
+        "method": "llm_fallback",
+        "inconclusive_reason": null,
+        "correct": true
+      }
+    ]
+  },
+  "e2e_llm": {
+    "llm_provider": "groq",
+    "llm_model": "openai/gpt-oss-120b",
+    "mean_grounding_rate": 0.5667,
+    "unanswerable_abstention_rate": 1.0,
+    "runs": [
+      {
+        "id": "bo_sem_01",
+        "category": "semantic_bo",
+        "abstained": false,
+        "verified": 2,
+        "unverified": 0,
+        "contradicted": 0,
+        "grounding_rate": 1.0
+      },
+      {
+        "id": "bo_sem_08",
+        "category": "semantic_bo",
+        "abstained": true,
+        "verified": 0,
+        "unverified": 1,
+        "contradicted": 0,
+        "grounding_rate": 0.0
+      },
+      {
+        "id": "es_sem_01",
+        "category": "semantic_es",
+        "abstained": false,
+        "verified": 2,
+        "unverified": 0,
+        "contradicted": 0,
+        "grounding_rate": 1.0
+      },
+      {
+        "id": "cross_01",
+        "category": "cross_document",
+        "abstained": false,
+        "verified": 5,
+        "unverified": 0,
+        "contradicted": 1,
+        "grounding_rate": 0.8333
+      },
+      {
+        "id": "cross_04",
+        "category": "cross_document",
+        "abstained": true,
+        "verified": 0,
+        "unverified": 1,
+        "contradicted": 0,
+        "grounding_rate": 0.0
+      },
+      {
+        "id": "unans_01",
+        "category": "unanswerable",
+        "abstained": true,
+        "verified": 0,
+        "unverified": 1,
+        "contradicted": 0,
+        "grounding_rate": 0.0
+      },
+      {
+        "id": "unans_02",
+        "category": "unanswerable",
+        "abstained": true,
+        "verified": 0,
+        "unverified": 1,
+        "contradicted": 0,
+        "grounding_rate": 0.0
+      }
+    ]
+  }
+}

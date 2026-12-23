@@ -1,36 +1,32 @@
 """
-Bolivian Contracts RAG — NaiveOverlapReranker: a REAL, heuristic stand-in for
-CrossEncoderReranker (which needs a downloaded model and can't run here).
+Bolivian Contracts RAG — NaiveOverlapReranker: classical, zero-download Reranker.
 
-Scores each candidate by normalized token overlap with the query — real,
-deterministic, generalizes to any query (unlike a hardcoded canned
-answer), but has none of a cross-encoder's actual semantic joint
-attention over the (query, document) pair. It will reliably separate
-"shares several words with the query" from "shares none", which is
-enough to validate that HybridRetriever's final re-ranking step narrows
-candidates and populates RankedChunk correctly — not enough to claim
-production-quality relevance ranking.
+Scores candidates by accent-normalized content-token overlap with the query.
+Used in CI and zero-download baseline runs.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 
+from contracts_rag.core.corpus import unit_text
 from contracts_rag.core.models import Chunk, SubChunk
 from contracts_rag.retrieval.reranker import Reranker
 
 _TOKEN_PATTERN = re.compile(r"\w+", re.UNICODE)
 
-# Minimal Spanish stopword list — just enough that overlap scoring isn't
-# dominated by "de", "la", "el", "que", etc. Not linguistically complete.
 _STOPWORDS = {
     "de", "la", "el", "en", "y", "a", "que", "los", "las", "un", "una",
     "por", "con", "del", "se", "su", "al", "es", "lo", "como", "para",
+    "o", "si", "no", "mas", "pero", "cual", "cuales", "sobre",
 }
 
 
 def _content_tokens(text: str) -> set[str]:
-    tokens = _TOKEN_PATTERN.findall(text.lower())
+    decomposed = unicodedata.normalize("NFD", text)
+    stripped = "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+    tokens = _TOKEN_PATTERN.findall(stripped.lower())
     return {t for t in tokens if t not in _STOPWORDS}
 
 
@@ -38,12 +34,13 @@ class NaiveOverlapReranker(Reranker):
     def rerank(
         self, query: str, candidates: list[Chunk | SubChunk], top_k: int
     ) -> list[tuple[Chunk | SubChunk, float]]:
+        if not candidates or top_k <= 0:
+            return []
         query_tokens = _content_tokens(query)
 
         scored = []
         for unit in candidates:
-            text = unit.full_text if isinstance(unit, Chunk) else unit.text
-            doc_tokens = _content_tokens(text)
+            doc_tokens = _content_tokens(unit_text(unit))
             overlap = len(query_tokens & doc_tokens)
             score = overlap / max(len(query_tokens), 1)
             scored.append((unit, score))

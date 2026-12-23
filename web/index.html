@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bolivian Contracts RAG — Verifiable Legal Analysis</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #182340;
+      --border: #263459;
+      --text: #e6ecf8;
+      --muted: #93a3c7;
+      --accent: #60a5fa;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.12);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand h1 { margin: 0; font-size: 1.08rem; letter-spacing: 0.01em; }
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .status-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+    }
+    .pill.ok { border-color: rgba(34,197,94,0.4); color: #86efac; }
+    .pill.warn { border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 18px;
+      padding: 18px 22px;
+      max-width: 1560px;
+      margin: 0 auto;
+      min-height: calc(100vh - 68px);
+    }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel h2 { margin: 0; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+    textarea, input, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+    }
+    textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    label.small { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #1d4ed8; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    button.secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 500;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+    button.secondary:hover { border-color: var(--accent); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+
+    .segment {
+      border-radius: 8px;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      background: var(--bg);
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .segment:hover { transform: translateX(2px); border-color: var(--accent); }
+    .segment.verificado { border-left-color: var(--green); background: var(--green-bg); }
+    .segment.no_verificado { border-left-color: var(--amber); background: var(--amber-bg); }
+    .segment.contradiccion_detectada { border-left-color: var(--red); background: var(--red-bg); }
+
+    .seg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+    }
+    .badge.green { background: rgba(34,197,94,0.25); color: #bbf7d0; }
+    .badge.amber { background: rgba(245,158,11,0.25); color: #fde68a; }
+    .badge.red { background: rgba(239,68,68,0.28); color: #fecaca; }
+
+    .contradiction-card {
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: var(--red-bg);
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 0.85rem;
+    }
+    .contradiction-card .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    .doc-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .doc-tab {
+      font-size: 0.78rem;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .doc-tab.active { background: #1e3a8a; border-color: var(--accent); color: white; }
+
+    .doc-viewer {
+      overflow-y: auto;
+      max-height: calc(100vh - 230px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+    .chunk-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--bg);
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      transition: box-shadow 0.25s, border-color 0.25s;
+    }
+    .chunk-box.highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.35);
+      background: #132145;
+    }
+    .chunk-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: var(--bg);
+      font-size: 0.82rem;
+    }
+    summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+    table.trace { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.76rem; }
+    table.trace th, table.trace td {
+      text-align: left; padding: 6px; border-bottom: 1px solid var(--border);
+    }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Bolivian Contracts RAG</h1>
+      <p>Structure-aware retrieval · Two-tier claim verification · Multi-jurisdiction legal audit</p>
+    </div>
+    <div class="status-pills" id="statusPills">
+      <span class="pill">Cargando estado…</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: Query, Verified Answer, Contradictions & Trace -->
+    <section class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h2>Consulta y Verificación</h2>
+        <div style="display:flex;gap:8px;">
+          <button class="secondary" id="auditBtn" type="button">Auditar Contrato BO (Flagship)</button>
+          <button class="secondary" id="toggleUploadBtn" type="button">+ Ingestar documento</button>
+        </div>
+      </div>
+
+      <div id="uploadBox" style="display:none;border:1px solid var(--border);padding:12px;border-radius:8px;background:var(--bg);">
+        <div style="display:grid;grid-template-columns:1fr 110px 130px;gap:8px;margin-bottom:8px;">
+          <input id="ingestTitle" placeholder="Título del documento (ej. Contrato Arrendamiento BO)" />
+          <select id="ingestJur"><option value="BO">BO</option><option value="ES">ES</option></select>
+          <select id="ingestType"><option value="contrato">contrato</option><option value="ley">ley</option></select>
+        </div>
+        <textarea id="ingestText" rows="4" placeholder="Pega aquí el texto del contrato o ley…"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">
+          <span id="ingestMsg" class="muted"></span>
+          <button class="secondary" id="ingestSubmitBtn" type="button">Indexar texto</button>
+        </div>
+      </div>
+
+      <textarea id="questionInput" rows="3" placeholder="Escribe una consulta jurídica sobre los contratos o el Código Civil…"></textarea>
+
+      <div class="controls-row">
+        <div>
+          <label class="small" for="modeSelect">Modo</label>
+          <select id="modeSelect">
+            <option value="qa">Q&amp;A estrictamente fundado</option>
+            <option value="risk_analysis">Análisis de riesgos contractuales</option>
+          </select>
+        </div>
+        <div>
+          <label class="small" for="jurSelect">Filtro de jurisdicción</label>
+          <select id="jurSelect">
+            <option value="">Todas (BO + ES)</option>
+            <option value="BO" selected>Bolivia (BO)</option>
+            <option value="ES">España (ES)</option>
+          </select>
+        </div>
+        <button id="askBtn" type="button">Consultar</button>
+      </div>
+
+      <div class="chips">
+        <span class="chip" data-mode="risk_analysis" data-jur="BO" data-q="¿Qué riesgos legales existen respecto a la forma de documento privado, la oponibilidad a terceros y los gravámenes del contrato boliviano?">Riesgo forma/registro (Art. 1538)</span>
+        <span class="chip" data-mode="qa" data-jur="BO" data-q="¿Cuál es el precio total del terreno boliviano y cómo se realiza el pago?">Precio BO (Cláusula 5ª)</span>
+        <span class="chip" data-mode="risk_analysis" data-jur="BO" data-q="¿Coinciden las partes nombradas al inicio del contrato boliviano con quienes firman al final? ¿Qué normas del Código Civil aplican?">Flagship: Discordancia de partes</span>
+        <span class="chip" data-mode="qa" data-jur="ES" data-q="¿Cuál es el precio de la vivienda en España y cómo se garantizan los pagos a cuenta?">Contrato España (sub-chunks)</span>
+        <span class="chip" data-mode="qa" data-jur="BO" data-q="¿Cuál es el canon mensual de alquiler del departamento en Cochabamba?">Trampa: sin respuesta en corpus</span>
+      </div>
+
+      <div id="answerArea">
+        <p class="muted">Selecciona una pregunta de ejemplo o escribe la tuya. Haz clic en cualquier afirmación verificada para resaltar su cláusula o artículo exacto en el visor de la derecha.</p>
+      </div>
+
+      <div id="contradictionsArea"></div>
+      <div id="traceArea"></div>
+    </section>
+
+    <!-- RIGHT: Interactive Source Document Viewer -->
+    <section class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2>Visor de Fuentes (Trazabilidad)</h2>
+        <span class="muted" id="docStats"></span>
+      </div>
+      <div class="doc-tabs" id="docTabs"></div>
+      <div class="doc-viewer" id="docViewer">
+        <p class="muted">Cargando documentos…</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      documents: [],
+      docCache: {},
+      chunkToDoc: {},
+      activeDocId: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/api/health");
+      const h = await res.json();
+      const llmPill = h.llm_configured
+        ? `<span class="pill ok">LLM: ${esc(h.llm_provider)}/${esc(h.llm_model)}</span>`
+        : `<span class="pill warn">Sin LLM (modo extractivo · define GROQ_API_KEY)</span>`;
+      $("statusPills").innerHTML = `
+        <span class="pill">Stack: ${esc(h.stack)}</span>
+        ${llmPill}
+        <span class="pill">${h.documents_count} docs · ${h.leaf_units_count} unidades</span>
+      `;
+    }
+
+    async function loadDocuments() {
+      const res = await fetch("/api/documents");
+      state.documents = await res.json();
+      renderDocTabs();
+      // Preload all docs so clicking any chunk_id jumps immediately to the right tab.
+      await Promise.all(state.documents.map((d) => fetchDocumentDetail(d.document_id)));
+      if (!state.activeDocId && state.documents.length) {
+        selectDocument(state.documents[0].document_id);
+      }
+    }
+
+    async function fetchDocumentDetail(docId) {
+      if (state.docCache[docId]) return state.docCache[docId];
+      const res = await fetch(`/api/documents/${docId}`);
+      const detail = await res.json();
+      state.docCache[docId] = detail;
+      for (const ch of detail.chunks) {
+        state.chunkToDoc[ch.chunk_id] = docId;
+      }
+      return detail;
+    }
+
+    function renderDocTabs() {
+      $("docTabs").innerHTML = state.documents.map((d) => `
+        <button type="button" class="doc-tab ${d.document_id === state.activeDocId ? "active" : ""}"
+          onclick="selectDocument('${d.document_id}')">
+          [${esc(d.jurisdiction)}] ${esc(d.title)}
+        </button>
+      `).join("");
+    }
+
+    async function selectDocument(docId, highlightChunkId = null) {
+      state.activeDocId = docId;
+      renderDocTabs();
+      const detail = await fetchDocumentDetail(docId);
+      $("docStats").textContent = `${detail.chunks_count} chunks · ${detail.leaf_units_count} hojas`;
+      $("docViewer").innerHTML = detail.chunks.map((c) => `
+        <article class="chunk-box" id="chunk-${c.chunk_id}">
+          <div class="chunk-header">
+            <span>${esc(c.label)}</span>
+            <span>
+              <span class="badge">${esc(c.chunk_type)}</span>
+              <span class="badge ${c.extraction_confidence === "baja" ? "amber" : ""}">conf: ${esc(c.extraction_confidence)}</span>
+              ${!c.is_atomic ? `<span class="badge">${c.sub_chunks_count} sub-chunks</span>` : ""}
+            </span>
+          </div>
+          <div>${esc(c.full_text)}</div>
+          ${c.references_to.length ? `<div class="seg-meta">Refs: ${c.references_to.map(r => `<span class="badge">${esc(r)}</span>`).join(" ")}</div>` : ""}
+        </article>
+      `).join("");
+
+      if (highlightChunkId) {
+        const el = document.getElementById(`chunk-${highlightChunkId}`);
+        if (el) {
+          el.classList.add("highlighted");
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    }
+
+    async function jumpToChunk(chunkId) {
+      if (!chunkId) return;
+      const docId = state.chunkToDoc[chunkId];
+      if (!docId) return;
+      if (state.activeDocId !== docId) {
+        await selectDocument(docId, chunkId);
+      } else {
+        document.querySelectorAll(".chunk-box.highlighted").forEach((el) => el.classList.remove("highlighted"));
+        const el = document.getElementById(`chunk-${chunkId}`);
+        if (el) {
+          el.classList.add("highlighted");
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    }
+
+    function statusBadge(status) {
+      if (status === "verificado") return `<span class="badge green">✓ verificado</span>`;
+      if (status === "contradiccion_detectada") return `<span class="badge red">✕ contradicción</span>`;
+      return `<span class="badge amber">? no verificado</span>`;
+    }
+
+    function renderContradictions(list) {
+      if (!list || !list.length) {
+        $("contradictionsArea").innerHTML = "";
+        return;
+      }
+      $("contradictionsArea").innerHTML = `
+        <h2>Alertas y Contradicciones (${list.length})</h2>
+        ${list.map((c) => `
+          <div class="contradiction-card">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong>${esc(c.kind)} · tema: ${esc(c.topic)}</strong>
+              <span class="badge red">${esc(c.method)} (${Math.round(c.confidence * 100)}%)</span>
+            </div>
+            ${c.explanation ? `<p style="margin:6px 0;">${esc(c.explanation)}</p>` : ""}
+            ${c.supporting_span ? `<p class="muted" style="margin:4px 0;">Evidencia: ${esc(c.supporting_span)}</p>` : ""}
+            ${c.resolution_hint ? `<p style="margin:6px 0 0;color:#fde68a;">⚖ ${esc(c.resolution_hint)}</p>` : ""}
+            <div class="links">
+              <button type="button" class="secondary" onclick="jumpToChunk('${c.chunk_a_id}')">Ver Fuente A: ${esc(c.chunk_a_label || c.chunk_a_id.slice(0,8))}</button>
+              <button type="button" class="secondary" onclick="jumpToChunk('${c.chunk_b_id}')">Ver Fuente B: ${esc(c.chunk_b_label || c.chunk_b_id.slice(0,8))}</button>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    async function runQuery() {
+      const question = $("questionInput").value.trim();
+      if (question.length < 3) return;
+      $("askBtn").disabled = true;
+      $("answerArea").innerHTML = `<p class="muted">Recuperando fragmentos y verificando afirmaciones…</p>`;
+      $("contradictionsArea").innerHTML = "";
+      $("traceArea").innerHTML = "";
+
+      try {
+        const res = await fetch("/api/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question,
+            mode: $("modeSelect").value,
+            jurisdiction: $("jurSelect").value || null,
+            top_k: 6,
+            expand_cross_refs: true,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || "Error en consulta");
+        }
+        const data = await res.json();
+        const s = data.summary;
+        const llmNote = data.llm_used
+          ? ""
+          : `<span class="badge amber">Modo extractivo sin LLM</span>`;
+
+        $("answerArea").innerHTML = `
+          <div class="summary-bar">
+            <span><strong>Segmentos:</strong> ${s.total_segments}</span>
+            <span style="color:#86efac;"><strong>Verificados:</strong> ${s.verified_count}</span>
+            <span style="color:#fcd34d;"><strong>No verificados:</strong> ${s.unverified_count}</span>
+            <span style="color:#fca5a5;"><strong>Contradicciones:</strong> ${s.contradicted_count}</span>
+            <span><strong>Grounding:</strong> ${Math.round(s.grounding_rate * 100)}%</span>
+            ${data.abstained ? `<span class="badge amber">Abstención honesta</span>` : ""}
+            ${llmNote}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px;">
+            ${data.answer_segments.map((seg) => `
+              <div class="segment ${esc(seg.verification_status)}" onclick="jumpToChunk('${seg.source_chunk_id || ""}')">
+                <div>${esc(seg.text)}</div>
+                <div class="seg-meta">
+                  ${statusBadge(seg.verification_status)}
+                  ${seg.risk_category ? `<span class="badge">riesgo: ${esc(seg.risk_category)}</span>` : ""}
+                  ${seg.source_label ? `<span class="badge">📌 ${esc(seg.source_label)}</span>` : ""}
+                  ${seg.verification_method ? `<span class="badge">${esc(seg.verification_method)} (${Math.round((seg.confidence || 0) * 100)}%)</span>` : ""}
+                  ${seg.span_verified === true ? `<span class="badge green">cita literal verificada</span>` : ""}
+                  ${seg.inconclusive_reason ? `<span class="badge amber">${esc(seg.inconclusive_reason)}</span>` : ""}
+                  ${seg.extraction_confidence === "baja" ? `<span class="badge amber">extracción: baja</span>` : ""}
+                  ${seg.vigencia_no_verificada ? `<span class="badge amber">vigencia no verificada</span>` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+        renderContradictions(data.contradictions_detected);
+
+        $("traceArea").innerHTML = `
+          <details>
+            <summary>Traza de recuperación híbrida (${data.retrieved_chunks.length} fragmentos)</summary>
+            <table class="trace">
+              <thead><tr><th>#</th><th>Fragmento</th><th>BM25</th><th>Vector</th><th>RRF</th><th>Rerank</th></tr></thead>
+              <tbody>
+                ${data.retrieved_chunks.map((r) => `
+                  <tr style="cursor:pointer;" onclick="jumpToChunk('${r.chunk_id}')">
+                    <td>${r.final_rank}</td>
+                    <td>${esc(r.label)} ${r.expanded_from_crossref ? `<span class="badge">cross-ref</span>` : ""}</td>
+                    <td>${r.bm25_rank ?? "—"}</td>
+                    <td>${r.vector_rank ?? "—"}</td>
+                    <td>${r.rrf_score !== null ? r.rrf_score.toFixed(4) : "—"}</td>
+                    <td>${r.rerank_score !== null ? r.rerank_score.toFixed(3) : "—"}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </details>
+        `;
+
+        const firstCited = data.answer_segments.find((x) => x.source_chunk_id);
+        if (firstCited) jumpToChunk(firstCited.source_chunk_id);
+      } catch (err) {
+        $("answerArea").innerHTML = `<div class="contradiction-card">Error: ${esc(err.message)}</div>`;
+      } finally {
+        $("askBtn").disabled = false;
+      }
+    }
+
+    async function runAuditBo() {
+      const boDoc = state.documents.find((d) => d.jurisdiction === "BO" && d.document_type === "contrato");
+      if (!boDoc) return;
+      const res = await fetch(`/api/analyze/${boDoc.document_id}`, { method: "POST" });
+      const audit = await res.json();
+      const pc = audit.party_consistency;
+      $("answerArea").innerHTML = `
+        <div class="summary-bar">
+          <span><strong>Auditoría:</strong> ${esc(audit.document_title)}</span>
+          <span><strong>Chunks:</strong> ${audit.total_chunks}</span>
+          <span><strong>Confianza baja:</strong> ${audit.low_confidence_chunk_ids.length}</span>
+          <span><strong>Referencias cruzadas:</strong> ${audit.cross_references_count}</span>
+          <span class="badge ${pc.status === "inconsistent" ? "red" : "green"}">Partes: ${esc(pc.status)}</span>
+        </div>
+      `;
+      renderContradictions(audit.contradictions);
+      if (pc.evidence_chunk_ids.length) jumpToChunk(pc.evidence_chunk_ids[0]);
+    }
+
+    $("askBtn").addEventListener("click", runQuery);
+    $("auditBtn").addEventListener("click", runAuditBo);
+    $("toggleUploadBtn").addEventListener("click", () => {
+      const box = $("uploadBox");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    });
+    $("ingestSubmitBtn").addEventListener("click", async () => {
+      const title = $("ingestTitle").value.trim();
+      const raw_text = $("ingestText").value.trim();
+      if (!title || raw_text.length < 10) {
+        $("ingestMsg").textContent = "Ingresa un título y al menos 10 caracteres de texto.";
+        return;
+      }
+      const res = await fetch("/api/documents/ingest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          raw_text,
+          jurisdiction: $("ingestJur").value,
+          document_type: $("ingestType").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        $("ingestMsg").textContent = `Error: ${data.detail}`;
+        return;
+      }
+      $("ingestMsg").textContent = data.message;
+      await loadHealth();
+      await loadDocuments();
+      selectDocument(data.document.document_id);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $("questionInput").value = chip.dataset.q;
+        $("modeSelect").value = chip.dataset.mode;
+        $("jurSelect").value = chip.dataset.jur;
+        runQuery();
+      });
+    });
+
+    (async () => {
+      await loadHealth();
+      await loadDocuments();
+    })();
+  </script>
+</body>
+</html>

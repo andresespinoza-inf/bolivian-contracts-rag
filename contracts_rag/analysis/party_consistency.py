@@ -101,19 +101,19 @@ def check_party_consistency(document: Document) -> PartyConsistencyReport:
 
     in_parties = extract_person_names(parties.full_text)
     in_closing = extract_person_names(closing.full_text)
-    base = dict(
-        parties_clause_label=_short_label(parties),
-        closing_clause_label=_short_label(closing),
-        names_in_parties_clause=in_parties,
-        names_in_closing=in_closing,
-        evidence_chunk_ids=[parties.chunk_id, closing.chunk_id],
-    )
+    parties_label = _short_label(parties)
+    closing_label = _short_label(closing)
+    evidence_ids = [parties.chunk_id, closing.chunk_id]
 
     if not in_parties or not in_closing:
         return PartyConsistencyReport(
             status="not_evaluable",
             explanation="No uppercase personal names found on one side; format not recognised.",
-            **base,
+            parties_clause_label=parties_label,
+            closing_clause_label=closing_label,
+            names_in_parties_clause=in_parties,
+            names_in_closing=in_closing,
+            evidence_chunk_ids=evidence_ids,
         )
 
     only_p = [n for n in in_parties if n not in in_closing]
@@ -126,13 +126,21 @@ def check_party_consistency(document: Document) -> PartyConsistencyReport:
                 "signature clause. Requires lawyer review (possible consent-formation issue); "
                 "this is a flag, not a finding of invalidity."
             ),
+            parties_clause_label=parties_label,
+            closing_clause_label=closing_label,
+            names_in_parties_clause=in_parties,
+            names_in_closing=in_closing,
             only_in_parties_clause=only_p,
             only_in_closing=only_c,
-            **base,
+            evidence_chunk_ids=evidence_ids,
         )
 
     return PartyConsistencyReport(
         status="consistent",
         explanation="Every name in the parties clause also appears in the closing clause, and vice versa.",
-        **base,
+        parties_clause_label=parties_label,
+        closing_clause_label=closing_label,
+        names_in_parties_clause=in_parties,
+        names_in_closing=in_closing,
+        evidence_chunk_ids=evidence_ids,
     )
